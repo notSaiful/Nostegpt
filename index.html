@@ -1,89 +1,710 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome to Firebase Hosting</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Outbreak: Survivor</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: 'Segoe UI', Tahoma, sans-serif;
+      }
 
-    <!-- update the version number as needed -->
-    <script defer src="/__/firebase/12.2.1/firebase-app-compat.js"></script>
-    <!-- include only the Firebase features as you need -->
-    <script defer src="/__/firebase/12.2.1/firebase-auth-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-database-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-firestore-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-functions-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-messaging-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-storage-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-analytics-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-remote-config-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-performance-compat.js"></script>
-    <!-- 
-      initialize the SDK after all desired features are loaded, set useEmulator to false
-      to avoid connecting the SDK to running emulators.
-    -->
-    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+      * {
+        box-sizing: border-box;
+      }
 
-    <style media="screen">
-      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-      #message { background: white; max-width: 360px; margin: 100px auto 16px; padding: 32px 24px; border-radius: 3px; }
-      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
-      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
-      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
-      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
-      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
-      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #1b2735, #090a0f 60%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2rem 1rem 3rem;
+        color: #f5f5f5;
+        gap: 1.5rem;
+      }
+
+      header {
+        text-align: center;
+        max-width: 640px;
+      }
+
+      h1 {
+        margin: 0;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: clamp(1.8rem, 2.4vw + 1.4rem, 2.8rem);
+      }
+
+      p.subtitle {
+        margin: 0.75rem 0 0;
+        color: rgba(245, 245, 245, 0.72);
+        line-height: 1.5;
+      }
+
+      #hud {
+        width: min(720px, 100%);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.75rem;
+        align-items: stretch;
+      }
+
+      .hud-card {
+        background: rgba(11, 16, 25, 0.78);
+        border: 1px solid rgba(87, 157, 255, 0.2);
+        border-radius: 0.8rem;
+        padding: 0.75rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        box-shadow: 0 10px 24px rgba(4, 11, 26, 0.45);
+      }
+
+      #gameContainer {
+        position: relative;
+        width: min(720px, calc(100vw - 2rem));
+        height: min(480px, calc(100vw / 1.6));
+        border: 2px solid rgba(87, 157, 255, 0.35);
+        border-radius: 1rem;
+        overflow: hidden;
+        background: linear-gradient(135deg, rgba(10, 13, 22, 0.96), rgba(14, 26, 44, 0.95));
+        box-shadow: 0 20px 45px rgba(2, 6, 18, 0.6);
+      }
+
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      #overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        background: rgba(6, 8, 14, 0.82);
+        gap: 1.25rem;
+        text-align: center;
+        padding: 3rem 2rem;
+      }
+
+      #playButton {
+        background: linear-gradient(135deg, #2d8eff, #7a6eff);
+        color: white;
+        border: none;
+        padding: 0.8rem 2.4rem;
+        border-radius: 999px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 12px 25px rgba(45, 142, 255, 0.35);
+      }
+
+      #playButton:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 35px rgba(45, 142, 255, 0.45);
+      }
+
+      #instructions {
+        max-width: 640px;
+        line-height: 1.6;
+        color: rgba(245, 245, 245, 0.74);
+        background: rgba(11, 16, 25, 0.68);
+        border: 1px solid rgba(87, 157, 255, 0.2);
+        padding: 1.2rem 1.6rem;
+        border-radius: 0.8rem;
+        box-shadow: 0 15px 30px rgba(2, 4, 12, 0.45);
+      }
+
+      #credits {
+        font-size: 0.85rem;
+        color: rgba(245, 245, 245, 0.5);
+      }
+
       @media (max-width: 600px) {
-        body, #message { margin-top: 0; background: white; box-shadow: none; }
-        body { border-top: 16px solid #ffa100; }
+        body {
+          padding-top: 1.5rem;
+        }
+        #gameContainer {
+          border-radius: 0.75rem;
+        }
       }
     </style>
   </head>
   <body>
-    <div id="message">
-      <h2>Welcome</h2>
-      <h1>Firebase Hosting Setup Complete</h1>
-      <p>You're seeing this because you've successfully setup Firebase Hosting. Now it's time to go build something extraordinary!</p>
-      <a target="_blank" href="https://firebase.google.com/docs/hosting/">Open Hosting Documentation</a>
+    <header>
+      <h1>Outbreak: Survivor</h1>
+      <p class="subtitle">Hold the last safe zone. Stay mobile, avoid the swarm, and rack up your streak!</p>
+    </header>
+
+    <section id="hud">
+      <div class="hud-card">
+        <strong>Score</strong>
+        <span id="score">0</span>
+      </div>
+      <div class="hud-card">
+        <strong>Combo</strong>
+        <span id="combo">x1</span>
+      </div>
+      <div class="hud-card">
+        <strong>Wave</strong>
+        <span id="wave">1</span>
+      </div>
+      <div class="hud-card">
+        <strong>Health</strong>
+        <span id="health">100%</span>
+      </div>
+    </section>
+
+    <div id="gameContainer">
+      <canvas id="game" width="960" height="640"></canvas>
+      <div id="overlay">
+        <h2>Survive the Outbreak</h2>
+        <p>WASD or Arrow Keys to move. Aim with your mouse. Left-click to fire. Survive as long as you can.</p>
+        <button id="playButton">Enter the Outbreak</button>
+      </div>
     </div>
-    <p id="load">Firebase SDK Loading&hellip;</p>
+
+    <section id="instructions">
+      <p>
+        Pick up supply drops for bonus score and temporary boosts. Each wave increases zombie speed & spawn numbers. Watch your combo meter to multiply points,
+        but beware: taking a hit resets it!
+      </p>
+    </section>
+
+    <footer id="credits">Built for the Firebase Sandbox — keep fighting, survivor.</footer>
 
     <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        const loadEl = document.querySelector('#load');
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
-        // // The Firebase SDK is initialized and available here!
-        //
-        // firebase.auth().onAuthStateChanged(user => { });
-        // firebase.database().ref('/path/to/ref').on('value', snapshot => { });
-        // firebase.firestore().doc('/foo/bar').get().then(() => { });
-        // firebase.functions().httpsCallable('yourFunction')().then(() => { });
-        // firebase.messaging().requestPermission().then(() => { });
-        // firebase.storage().ref('/path/to/ref').getDownloadURL().then(() => { });
-        // firebase.analytics(); // call to activate
-        // firebase.analytics().logEvent('tutorial_completed');
-        // firebase.performance(); // call to activate
-        //
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+      const overlay = document.getElementById('overlay');
+      const playButton = document.getElementById('playButton');
+      const scoreEl = document.getElementById('score');
+      const comboEl = document.getElementById('combo');
+      const waveEl = document.getElementById('wave');
+      const healthEl = document.getElementById('health');
 
-        try {
-          let app = firebase.app();
-          let features = [
-            'auth', 
-            'database', 
-            'firestore',
-            'functions',
-            'messaging', 
-            'storage', 
-            'analytics', 
-            'remoteConfig',
-            'performance',
-          ].filter(feature => typeof app[feature] === 'function');
-          loadEl.textContent = `Firebase SDK loaded with ${features.join(', ')}`;
-        } catch (e) {
-          console.error(e);
-          loadEl.textContent = 'Error loading the Firebase SDK, check the console.';
-        }
+      const state = {
+        running: false,
+        width: canvas.width,
+        height: canvas.height,
+        player: {
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          radius: 18,
+          speed: 3.4,
+          angle: 0,
+          vx: 0,
+          vy: 0,
+          health: 100,
+          invulnerableUntil: 0,
+        },
+        bullets: [],
+        zombies: [],
+        particles: [],
+        pickups: [],
+        keys: {},
+        mouse: { x: canvas.width / 2, y: canvas.height / 2, down: false },
+        lastShot: 0,
+        fireRate: 130,
+        zombieSpawnTimer: 0,
+        zombieSpawnInterval: 1400,
+        score: 0,
+        wave: 1,
+        combo: 1,
+        comboTimer: 0,
+        maxComboTime: 4300,
+        gameTime: 0,
+      };
+
+      const AUDIO = {
+        shoot: new Audio(
+          'data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQwAAAAA'
+        ),
+        hit: new Audio(
+          'data:audio/wav;base64,UklGRjgAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YZgAAAAA/////w=='
+        ),
+        pickup: new Audio(
+          'data:audio/wav;base64,UklGRpAAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YaQAAAAA/////w8PDw=='
+        ),
+      };
+
+      Object.values(AUDIO).forEach((sound) => {
+        sound.volume = 0.35;
       });
+
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const randRange = (min, max) => Math.random() * (max - min) + min;
+      const distance = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+      function resetGame() {
+        state.player.x = state.width / 2;
+        state.player.y = state.height / 2;
+        state.player.health = 100;
+        state.player.invulnerableUntil = 0;
+        state.player.vx = 0;
+        state.player.vy = 0;
+        state.bullets.length = 0;
+        state.zombies.length = 0;
+        state.particles.length = 0;
+        state.pickups.length = 0;
+        state.score = 0;
+        state.wave = 1;
+        state.combo = 1;
+        state.comboTimer = 0;
+        state.gameTime = 0;
+        state.zombieSpawnInterval = 1400;
+      }
+
+      function spawnZombie() {
+        const edge = Math.floor(Math.random() * 4);
+        let x, y;
+        if (edge === 0) {
+          x = 0;
+          y = Math.random() * state.height;
+        } else if (edge === 1) {
+          x = state.width;
+          y = Math.random() * state.height;
+        } else if (edge === 2) {
+          x = Math.random() * state.width;
+          y = 0;
+        } else {
+          x = Math.random() * state.width;
+          y = state.height;
+        }
+        const speed = randRange(0.8 + state.wave * 0.1, 1.8 + state.wave * 0.15);
+        state.zombies.push({
+          x,
+          y,
+          speed,
+          radius: 18,
+          angle: 0,
+          wobble: Math.random() * Math.PI * 2,
+        });
+      }
+
+      function spawnPickup() {
+        state.pickups.push({
+          x: randRange(60, state.width - 60),
+          y: randRange(60, state.height - 60),
+          radius: 12,
+          time: 0,
+        });
+      }
+
+      function emitParticles(x, y, color, amount = 18) {
+        for (let i = 0; i < amount; i++) {
+          const speed = randRange(0.5, 3.2);
+          const angle = Math.random() * Math.PI * 2;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: randRange(350, 650),
+            alpha: 1,
+            color,
+          });
+        }
+      }
+
+      function updatePlayer(delta) {
+        const { player, keys } = state;
+        player.vx = 0;
+        player.vy = 0;
+        if (keys['w'] || keys['ArrowUp']) player.vy -= player.speed;
+        if (keys['s'] || keys['ArrowDown']) player.vy += player.speed;
+        if (keys['a'] || keys['ArrowLeft']) player.vx -= player.speed;
+        if (keys['d'] || keys['ArrowRight']) player.vx += player.speed;
+
+        const len = Math.hypot(player.vx, player.vy);
+        if (len > 0) {
+          player.vx = (player.vx / len) * player.speed;
+          player.vy = (player.vy / len) * player.speed;
+        }
+
+        player.x = clamp(player.x + player.vx, player.radius, state.width - player.radius);
+        player.y = clamp(player.y + player.vy, player.radius, state.height - player.radius);
+
+        const dx = state.mouse.x - player.x;
+        const dy = state.mouse.y - player.y;
+        player.angle = Math.atan2(dy, dx);
+      }
+
+      function updateBullets(delta) {
+        for (let i = state.bullets.length - 1; i >= 0; i--) {
+          const bullet = state.bullets[i];
+          bullet.x += bullet.vx * delta;
+          bullet.y += bullet.vy * delta;
+          bullet.life -= delta;
+          if (
+            bullet.x < -20 ||
+            bullet.x > state.width + 20 ||
+            bullet.y < -20 ||
+            bullet.y > state.height + 20 ||
+            bullet.life <= 0
+          ) {
+            state.bullets.splice(i, 1);
+          }
+        }
+      }
+
+      function updateZombies(delta) {
+        const { player, zombies } = state;
+        for (let i = zombies.length - 1; i >= 0; i--) {
+          const zombie = zombies[i];
+          const angle = Math.atan2(player.y - zombie.y, player.x - zombie.x);
+          zombie.x += Math.cos(angle) * zombie.speed * delta * 0.12;
+          zombie.y += Math.sin(angle) * zombie.speed * delta * 0.12;
+          zombie.wobble += delta * 0.006;
+          zombie.radius = 18 + Math.sin(zombie.wobble) * 2;
+
+          if (distance(zombie.x, zombie.y, player.x, player.y) < zombie.radius + player.radius) {
+            if (state.gameTime > player.invulnerableUntil) {
+              AUDIO.hit.play();
+              emitParticles(player.x, player.y, 'rgba(255,72,120,0.8)', 26);
+              player.health = clamp(player.health - 18, 0, 100);
+              player.invulnerableUntil = state.gameTime + 1200;
+              state.combo = 1;
+              state.comboTimer = 0;
+              if (player.health <= 0) {
+                endGame();
+              }
+            }
+            zombies.splice(i, 1);
+          }
+        }
+      }
+
+      function updatePickups(delta) {
+        for (let i = state.pickups.length - 1; i >= 0; i--) {
+          const pickup = state.pickups[i];
+          pickup.time += delta;
+          if (pickup.time > 12000) {
+            state.pickups.splice(i, 1);
+            continue;
+          }
+          if (distance(pickup.x, pickup.y, state.player.x, state.player.y) < pickup.radius + state.player.radius) {
+            AUDIO.pickup.play();
+            emitParticles(pickup.x, pickup.y, 'rgba(87,157,255,0.9)', 24);
+            state.score += 200 * state.combo;
+            state.combo = Math.min(state.combo + 1, 10);
+            state.comboTimer = state.maxComboTime;
+            state.player.health = clamp(state.player.health + 15, 0, 100);
+            state.pickups.splice(i, 1);
+          }
+        }
+      }
+
+      function updateParticles(delta) {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * delta * 0.05;
+          p.y += p.vy * delta * 0.05;
+          p.life -= delta;
+          p.alpha = p.life / 600;
+          if (p.life <= 0) {
+            state.particles.splice(i, 1);
+          }
+        }
+      }
+
+      function handleShooting(time) {
+        if (!state.mouse.down) return;
+        if (time - state.lastShot < state.fireRate) return;
+        state.lastShot = time;
+
+        const { player } = state;
+        const speed = 0.7;
+        const bullet = {
+          x: player.x + Math.cos(player.angle) * player.radius,
+          y: player.y + Math.sin(player.angle) * player.radius,
+          vx: Math.cos(player.angle) * speed,
+          vy: Math.sin(player.angle) * speed,
+          radius: 6,
+          life: 1350,
+        };
+
+        emitParticles(bullet.x, bullet.y, 'rgba(255,237,94,0.9)', 6);
+        AUDIO.shoot.play();
+        state.bullets.push(bullet);
+      }
+
+      function handleCollisions() {
+        for (let i = state.zombies.length - 1; i >= 0; i--) {
+          const zombie = state.zombies[i];
+          for (let j = state.bullets.length - 1; j >= 0; j--) {
+            const bullet = state.bullets[j];
+            if (distance(zombie.x, zombie.y, bullet.x, bullet.y) < zombie.radius + bullet.radius) {
+              emitParticles(zombie.x, zombie.y, 'rgba(138,255,123,0.9)', 22);
+              state.zombies.splice(i, 1);
+              state.bullets.splice(j, 1);
+              state.score += 50 * state.combo;
+              state.combo = Math.min(state.combo + 1, 10);
+              state.comboTimer = state.maxComboTime;
+              if (Math.random() < 0.12) spawnPickup();
+              break;
+            }
+          }
+        }
+      }
+
+      function updateDifficulty(delta) {
+        state.gameTime += delta;
+        if (state.gameTime > state.wave * 25000) {
+          state.wave++;
+          state.zombieSpawnInterval = Math.max(420, state.zombieSpawnInterval - 120);
+        }
+      }
+
+      function updateUI() {
+        scoreEl.textContent = state.score;
+        comboEl.textContent = `x${state.combo}`;
+        waveEl.textContent = state.wave;
+        healthEl.textContent = `${Math.round(state.player.health)}%`;
+      }
+
+      function endGame() {
+        state.running = false;
+        overlay.style.display = 'flex';
+        overlay.innerHTML = `
+          <h2>You lasted until Wave ${state.wave}</h2>
+          <p>Final Score: ${state.score}</p>
+          <button id="restartButton">Try Again</button>
+        `;
+        const restartButton = document.getElementById('restartButton');
+        restartButton.addEventListener('click', startGame, { once: true });
+      }
+
+      function gameLoop(timestamp) {
+        if (!state.running) return;
+        ctx.clearRect(0, 0, state.width, state.height);
+
+        const delta = timestamp - (state.prevTime || timestamp);
+        state.prevTime = timestamp;
+
+        state.zombieSpawnTimer += delta;
+        if (state.zombieSpawnTimer > state.zombieSpawnInterval) {
+          state.zombieSpawnTimer = 0;
+          const count = Math.min(3 + state.wave * 0.6, 12);
+          for (let i = 0; i < count; i++) {
+            spawnZombie();
+          }
+        }
+
+        if (state.combo > 1) {
+          state.comboTimer -= delta;
+          if (state.comboTimer <= 0) {
+            state.combo = 1;
+            state.comboTimer = 0;
+          }
+        }
+
+        updatePlayer(delta * 0.12);
+        updateBullets(delta);
+        updateZombies(delta);
+        updatePickups(delta);
+        updateParticles(delta);
+        handleCollisions();
+        handleShooting(timestamp);
+        updateDifficulty(delta);
+        updateUI();
+
+        drawBackDrop();
+        drawPickups();
+        drawPlayer();
+        drawZombies();
+        drawBullets();
+        drawParticles();
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      function drawBackDrop() {
+        const grd = ctx.createRadialGradient(
+          state.player.x,
+          state.player.y,
+          40,
+          state.player.x,
+          state.player.y,
+          360
+        );
+        grd.addColorStop(0, 'rgba(45, 142, 255, 0.08)');
+        grd.addColorStop(1, 'rgba(6, 8, 14, 0.85)');
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, state.width, state.height);
+      }
+
+      function drawPlayer() {
+        const { player } = state;
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+
+        ctx.fillStyle = '#58ccff';
+        ctx.beginPath();
+        ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#0b1625';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.radius + 4, Math.PI * 0.2, Math.PI * 1.8);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffed5e';
+        ctx.fillRect(player.radius - 2, -4, 16, 8);
+
+        ctx.restore();
+      }
+
+      function drawBullets() {
+        ctx.fillStyle = '#ffed5e';
+        state.bullets.forEach((bullet) => {
+          ctx.beginPath();
+          ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function drawZombies() {
+        state.zombies.forEach((zombie) => {
+          ctx.save();
+          ctx.translate(zombie.x, zombie.y);
+          ctx.rotate(Math.atan2(state.player.y - zombie.y, state.player.x - zombie.x));
+          ctx.fillStyle = '#8aff7b';
+          ctx.beginPath();
+          ctx.arc(0, 0, zombie.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0e1a2c';
+          ctx.beginPath();
+          ctx.arc(6, -6, 4, 0, Math.PI * 2);
+          ctx.arc(6, 6, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ff4b6e';
+          ctx.fillRect(-zombie.radius, -4, -14, 8);
+          ctx.restore();
+        });
+      }
+
+      function drawPickups() {
+        state.pickups.forEach((pickup) => {
+          ctx.save();
+          ctx.translate(pickup.x, pickup.y);
+          const pulse = Math.sin(performance.now() * 0.006 + pickup.time * 0.01);
+          const radius = pickup.radius + pulse * 2;
+          ctx.fillStyle = 'rgba(87,157,255,0.85)';
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(11,22,38,0.9)';
+          ctx.fillRect(-6, -12, 12, 24);
+          ctx.fillRect(-12, -6, 24, 12);
+          ctx.restore();
+        });
+      }
+
+      function drawParticles() {
+        state.particles.forEach((p) => {
+          ctx.fillStyle = p.color.replace(/\)$/, `,${p.alpha})`);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function startGame() {
+        resetGame();
+        overlay.style.display = 'none';
+        state.running = true;
+        state.prevTime = undefined;
+        state.comboTimer = 0;
+        requestAnimationFrame(gameLoop);
+      }
+
+      playButton.addEventListener('click', startGame);
+
+      window.addEventListener('keydown', (e) => {
+        state.keys[e.key] = true;
+      });
+      window.addEventListener('keyup', (e) => {
+        state.keys[e.key] = false;
+      });
+
+      canvas.addEventListener('mousedown', () => {
+        state.mouse.down = true;
+      });
+      canvas.addEventListener('mouseup', () => {
+        state.mouse.down = false;
+      });
+      canvas.addEventListener('mouseleave', () => {
+        state.mouse.down = false;
+      });
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        state.mouse.x = (e.clientX - rect.left) * scaleX;
+        state.mouse.y = (e.clientY - rect.top) * scaleY;
+      });
+
+      canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          e.preventDefault();
+          state.mouse.down = true;
+          handleTouch(e);
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'touchmove',
+        (e) => {
+          e.preventDefault();
+          handleTouch(e);
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'touchend',
+        (e) => {
+          e.preventDefault();
+          state.mouse.down = false;
+          state.keys = {};
+        },
+        { passive: false }
+      );
+
+      function handleTouch(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const touch = e.touches[0];
+        if (!touch) return;
+        state.mouse.x = (touch.clientX - rect.left) * scaleX;
+        state.mouse.y = (touch.clientY - rect.top) * scaleY;
+
+        const secondTouch = e.touches[1];
+        if (secondTouch) {
+          const midX = (touch.clientX + secondTouch.clientX) / 2;
+          const midY = (touch.clientY + secondTouch.clientY) / 2;
+          const dx = midX - rect.left - rect.width / 2;
+          const dy = midY - rect.top - rect.height / 2;
+          state.keys['w'] = dy < -20;
+          state.keys['s'] = dy > 20;
+          state.keys['a'] = dx < -20;
+          state.keys['d'] = dx > 20;
+        }
+      }
     </script>
   </body>
 </html>
