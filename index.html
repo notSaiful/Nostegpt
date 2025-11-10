@@ -1,89 +1,729 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome to Firebase Hosting</title>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zombie Shooter 2D</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-    <!-- update the version number as needed -->
-    <script defer src="/__/firebase/12.2.1/firebase-app-compat.js"></script>
-    <!-- include only the Firebase features as you need -->
-    <script defer src="/__/firebase/12.2.1/firebase-auth-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-database-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-firestore-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-functions-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-messaging-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-storage-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-analytics-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-remote-config-compat.js"></script>
-    <script defer src="/__/firebase/12.2.1/firebase-performance-compat.js"></script>
-    <!-- 
-      initialize the SDK after all desired features are loaded, set useEmulator to false
-      to avoid connecting the SDK to running emulators.
-    -->
-    <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+        body {
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
 
-    <style media="screen">
-      body { background: #ECEFF1; color: rgba(0,0,0,0.87); font-family: Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
-      #message { background: white; max-width: 360px; margin: 100px auto 16px; padding: 32px 24px; border-radius: 3px; }
-      #message h2 { color: #ffa100; font-weight: bold; font-size: 16px; margin: 0 0 8px; }
-      #message h1 { font-size: 22px; font-weight: 300; color: rgba(0,0,0,0.6); margin: 0 0 16px;}
-      #message p { line-height: 140%; margin: 16px 0 24px; font-size: 14px; }
-      #message a { display: block; text-align: center; background: #039be5; text-transform: uppercase; text-decoration: none; color: white; padding: 16px; border-radius: 4px; }
-      #message, #message a { box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24); }
-      #load { color: rgba(0,0,0,0.4); text-align: center; font-size: 13px; }
-      @media (max-width: 600px) {
-        body, #message { margin-top: 0; background: white; box-shadow: none; }
-        body { border-top: 16px solid #ffa100; }
-      }
+        #gameContainer {
+            position: relative;
+            background: #2a2a2a;
+            border: 3px solid #ff4444;
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #1a1a1a;
+            cursor: crosshair;
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 18px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-item {
+            margin-bottom: 10px;
+            padding: 5px 10px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 5px;
+            display: inline-block;
+        }
+
+        .health {
+            color: #ff4444;
+        }
+
+        .score {
+            color: #44ff44;
+        }
+
+        .wave {
+            color: #4444ff;
+        }
+
+        .ammo {
+            color: #ffaa44;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            display: none;
+            z-index: 20;
+            border: 3px solid #ff4444;
+        }
+
+        #gameOver h1 {
+            color: #ff4444;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 8px rgba(255, 68, 68, 0.8);
+        }
+
+        #gameOver p {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        #restartButton {
+            margin-top: 20px;
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        #restartButton:hover {
+            background: #ff6666;
+            transform: scale(1.1);
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+            z-index: 20;
+            border: 3px solid #ff4444;
+        }
+
+        #startScreen h1 {
+            color: #ff4444;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 8px rgba(255, 68, 68, 0.8);
+        }
+
+        #startScreen p {
+            font-size: 18px;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+
+        #startButton {
+            margin-top: 20px;
+            padding: 15px 30px;
+            font-size: 20px;
+            background: #44ff44;
+            color: #1a1a1a;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        #startButton:hover {
+            background: #66ff66;
+            transform: scale(1.1);
+        }
+
+        .controls {
+            margin-top: 20px;
+            text-align: left;
+            display: inline-block;
+        }
     </style>
-  </head>
-  <body>
-    <div id="message">
-      <h2>Welcome</h2>
-      <h1>Firebase Hosting Setup Complete</h1>
-      <p>You're seeing this because you've successfully setup Firebase Hosting. Now it's time to go build something extraordinary!</p>
-      <a target="_blank" href="https://firebase.google.com/docs/hosting/">Open Hosting Documentation</a>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="1200" height="800"></canvas>
+
+        <div id="hud">
+            <div class="hud-item health">❤ Health: <span id="healthDisplay">100</span></div>
+            <div class="hud-item score">★ Score: <span id="scoreDisplay">0</span></div>
+            <div class="hud-item wave">⚔ Wave: <span id="waveDisplay">1</span></div>
+            <div class="hud-item ammo">🔫 Ammo: <span id="ammoDisplay">30/30</span></div>
+        </div>
+
+        <div id="startScreen">
+            <h1>ZOMBIE SHOOTER</h1>
+            <p>Survive the zombie apocalypse!</p>
+            <div class="controls">
+                <p><strong>WASD</strong> - Move</p>
+                <p><strong>Mouse</strong> - Aim</p>
+                <p><strong>Left Click</strong> - Shoot</p>
+                <p><strong>R</strong> - Reload</p>
+            </div>
+            <button id="startButton">START GAME</button>
+        </div>
+
+        <div id="gameOver">
+            <h1>GAME OVER</h1>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <p>Wave Reached: <span id="finalWave">1</span></p>
+            <p>Zombies Killed: <span id="zombiesKilled">0</span></p>
+            <button id="restartButton">PLAY AGAIN</button>
+        </div>
     </div>
-    <p id="load">Firebase SDK Loading&hellip;</p>
 
     <script>
-      document.addEventListener('DOMContentLoaded', function() {
-        const loadEl = document.querySelector('#load');
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
-        // // The Firebase SDK is initialized and available here!
-        //
-        // firebase.auth().onAuthStateChanged(user => { });
-        // firebase.database().ref('/path/to/ref').on('value', snapshot => { });
-        // firebase.firestore().doc('/foo/bar').get().then(() => { });
-        // firebase.functions().httpsCallable('yourFunction')().then(() => { });
-        // firebase.messaging().requestPermission().then(() => { });
-        // firebase.storage().ref('/path/to/ref').getDownloadURL().then(() => { });
-        // firebase.analytics(); // call to activate
-        // firebase.analytics().logEvent('tutorial_completed');
-        // firebase.performance(); // call to activate
-        //
-        // // 🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
 
-        try {
-          let app = firebase.app();
-          let features = [
-            'auth', 
-            'database', 
-            'firestore',
-            'functions',
-            'messaging', 
-            'storage', 
-            'analytics', 
-            'remoteConfig',
-            'performance',
-          ].filter(feature => typeof app[feature] === 'function');
-          loadEl.textContent = `Firebase SDK loaded with ${features.join(', ')}`;
-        } catch (e) {
-          console.error(e);
-          loadEl.textContent = 'Error loading the Firebase SDK, check the console.';
+        // Game state
+        let gameState = 'start'; // 'start', 'playing', 'gameover'
+        let score = 0;
+        let wave = 1;
+        let zombiesKilledCount = 0;
+
+        // Player
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            radius: 15,
+            color: '#44ff44',
+            speed: 4,
+            health: 100,
+            maxHealth: 100,
+            angle: 0,
+            weapon: {
+                damage: 25,
+                ammo: 30,
+                maxAmmo: 30,
+                reloadTime: 2000,
+                reloading: false,
+                fireRate: 200,
+                lastShot: 0
+            }
+        };
+
+        // Input handling
+        const keys = {};
+        const mouse = {
+            x: 0,
+            y: 0,
+            clicking: false
+        };
+
+        // Game objects
+        let bullets = [];
+        let zombies = [];
+        let particles = [];
+
+        // Zombie spawning
+        let zombieSpawnRate = 2000;
+        let lastZombieSpawn = 0;
+        let zombiesPerWave = 10;
+        let zombiesSpawnedThisWave = 0;
+        let zombiesKilledThisWave = 0;
+
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+
+            if (e.key.toLowerCase() === 'r' && gameState === 'playing') {
+                reloadWeapon();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('mousedown', () => {
+            mouse.clicking = true;
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            mouse.clicking = false;
+        });
+
+        document.getElementById('startButton').addEventListener('click', startGame);
+        document.getElementById('restartButton').addEventListener('click', restartGame);
+
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameState = 'playing';
+            gameLoop();
         }
-      });
+
+        function restartGame() {
+            // Reset all game variables
+            score = 0;
+            wave = 1;
+            zombiesKilledCount = 0;
+            zombiesSpawnedThisWave = 0;
+            zombiesKilledThisWave = 0;
+            bullets = [];
+            zombies = [];
+            particles = [];
+
+            player.x = canvas.width / 2;
+            player.y = canvas.height / 2;
+            player.health = player.maxHealth;
+            player.weapon.ammo = player.weapon.maxAmmo;
+            player.weapon.reloading = false;
+
+            document.getElementById('gameOver').style.display = 'none';
+            gameState = 'playing';
+        }
+
+        function reloadWeapon() {
+            if (!player.weapon.reloading && player.weapon.ammo < player.weapon.maxAmmo) {
+                player.weapon.reloading = true;
+                setTimeout(() => {
+                    player.weapon.ammo = player.weapon.maxAmmo;
+                    player.weapon.reloading = false;
+                    updateHUD();
+                }, player.weapon.reloadTime);
+            }
+        }
+
+        // Player functions
+        function updatePlayer() {
+            // Movement
+            if (keys['w'] || keys['arrowup']) player.y -= player.speed;
+            if (keys['s'] || keys['arrowdown']) player.y += player.speed;
+            if (keys['a'] || keys['arrowleft']) player.x -= player.speed;
+            if (keys['d'] || keys['arrowright']) player.x += player.speed;
+
+            // Boundary checking
+            player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+            player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+
+            // Rotation toward mouse
+            player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+            // Shooting
+            const now = Date.now();
+            if (mouse.clicking && !player.weapon.reloading &&
+                now - player.weapon.lastShot > player.weapon.fireRate &&
+                player.weapon.ammo > 0) {
+                shoot();
+                player.weapon.lastShot = now;
+            }
+        }
+
+        function shoot() {
+            if (player.weapon.ammo <= 0) return;
+
+            player.weapon.ammo--;
+            updateHUD();
+
+            const bullet = {
+                x: player.x + Math.cos(player.angle) * player.radius,
+                y: player.y + Math.sin(player.angle) * player.radius,
+                vx: Math.cos(player.angle) * 10,
+                vy: Math.sin(player.angle) * 10,
+                radius: 4,
+                color: '#ffff44',
+                damage: player.weapon.damage
+            };
+            bullets.push(bullet);
+
+            // Muzzle flash particles
+            for (let i = 0; i < 5; i++) {
+                particles.push({
+                    x: bullet.x,
+                    y: bullet.y,
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    radius: Math.random() * 3 + 1,
+                    color: '#ffaa44',
+                    life: 20
+                });
+            }
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.rotate(player.angle);
+
+            // Player body
+            ctx.beginPath();
+            ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+            ctx.fillStyle = player.color;
+            ctx.fill();
+            ctx.strokeStyle = '#2a8a2a';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Player direction indicator
+            ctx.beginPath();
+            ctx.moveTo(player.radius, 0);
+            ctx.lineTo(player.radius + 10, 0);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Gun
+            ctx.fillStyle = '#666';
+            ctx.fillRect(player.radius - 5, -3, 15, 6);
+
+            ctx.restore();
+
+            // Health bar
+            const barWidth = 50;
+            const barHeight = 5;
+            const healthPercent = player.health / player.maxHealth;
+
+            ctx.fillStyle = '#ff4444';
+            ctx.fillRect(player.x - barWidth / 2, player.y - player.radius - 15, barWidth, barHeight);
+
+            ctx.fillStyle = '#44ff44';
+            ctx.fillRect(player.x - barWidth / 2, player.y - player.radius - 15, barWidth * healthPercent, barHeight);
+        }
+
+        // Bullet functions
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                bullet.x += bullet.vx;
+                bullet.y += bullet.vy;
+
+                // Remove if off screen
+                if (bullet.x < 0 || bullet.x > canvas.width ||
+                    bullet.y < 0 || bullet.y > canvas.height) {
+                    bullets.splice(i, 1);
+                }
+            }
+        }
+
+        function drawBullets() {
+            bullets.forEach(bullet => {
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, bullet.radius, 0, Math.PI * 2);
+                ctx.fillStyle = bullet.color;
+                ctx.fill();
+                ctx.strokeStyle = '#ffff88';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+        }
+
+        // Zombie functions
+        function spawnZombie() {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+
+            switch(side) {
+                case 0: // Top
+                    x = Math.random() * canvas.width;
+                    y = -20;
+                    break;
+                case 1: // Right
+                    x = canvas.width + 20;
+                    y = Math.random() * canvas.height;
+                    break;
+                case 2: // Bottom
+                    x = Math.random() * canvas.width;
+                    y = canvas.height + 20;
+                    break;
+                case 3: // Left
+                    x = -20;
+                    y = Math.random() * canvas.height;
+                    break;
+            }
+
+            const zombie = {
+                x: x,
+                y: y,
+                radius: 12,
+                speed: 1 + wave * 0.1,
+                color: '#ff4444',
+                health: 50 + wave * 10,
+                maxHealth: 50 + wave * 10,
+                damage: 10
+            };
+
+            zombies.push(zombie);
+        }
+
+        function updateZombies() {
+            const now = Date.now();
+
+            // Spawn zombies
+            if (zombiesSpawnedThisWave < zombiesPerWave && now - lastZombieSpawn > zombieSpawnRate) {
+                spawnZombie();
+                lastZombieSpawn = now;
+                zombiesSpawnedThisWave++;
+            }
+
+            // Update zombie positions
+            for (let i = zombies.length - 1; i >= 0; i--) {
+                const zombie = zombies[i];
+
+                // Move toward player
+                const dx = player.x - zombie.x;
+                const dy = player.y - zombie.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist > 0) {
+                    zombie.x += (dx / dist) * zombie.speed;
+                    zombie.y += (dy / dist) * zombie.speed;
+                }
+
+                // Check collision with player
+                const playerDist = Math.sqrt(
+                    Math.pow(player.x - zombie.x, 2) +
+                    Math.pow(player.y - zombie.y, 2)
+                );
+
+                if (playerDist < player.radius + zombie.radius) {
+                    player.health -= zombie.damage;
+                    zombies.splice(i, 1);
+
+                    // Blood particles
+                    for (let j = 0; j < 10; j++) {
+                        particles.push({
+                            x: zombie.x,
+                            y: zombie.y,
+                            vx: (Math.random() - 0.5) * 4,
+                            vy: (Math.random() - 0.5) * 4,
+                            radius: Math.random() * 3 + 1,
+                            color: '#ff0000',
+                            life: 30
+                        });
+                    }
+
+                    if (player.health <= 0) {
+                        gameOver();
+                    }
+                    updateHUD();
+                    continue;
+                }
+
+                // Check collision with bullets
+                for (let j = bullets.length - 1; j >= 0; j--) {
+                    const bullet = bullets[j];
+                    const bulletDist = Math.sqrt(
+                        Math.pow(bullet.x - zombie.x, 2) +
+                        Math.pow(bullet.y - zombie.y, 2)
+                    );
+
+                    if (bulletDist < bullet.radius + zombie.radius) {
+                        zombie.health -= bullet.damage;
+                        bullets.splice(j, 1);
+
+                        // Hit particles
+                        for (let k = 0; k < 5; k++) {
+                            particles.push({
+                                x: zombie.x,
+                                y: zombie.y,
+                                vx: (Math.random() - 0.5) * 3,
+                                vy: (Math.random() - 0.5) * 3,
+                                radius: Math.random() * 2 + 1,
+                                color: '#ff4444',
+                                life: 20
+                            });
+                        }
+
+                        if (zombie.health <= 0) {
+                            zombies.splice(i, 1);
+                            score += 10 * wave;
+                            zombiesKilledCount++;
+                            zombiesKilledThisWave++;
+
+                            // Death particles
+                            for (let k = 0; k < 15; k++) {
+                                particles.push({
+                                    x: zombie.x,
+                                    y: zombie.y,
+                                    vx: (Math.random() - 0.5) * 5,
+                                    vy: (Math.random() - 0.5) * 5,
+                                    radius: Math.random() * 4 + 1,
+                                    color: '#880000',
+                                    life: 40
+                                });
+                            }
+
+                            // Check for wave completion
+                            if (zombiesKilledThisWave >= zombiesPerWave) {
+                                nextWave();
+                            }
+
+                            updateHUD();
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        function drawZombies() {
+            zombies.forEach(zombie => {
+                // Zombie body
+                ctx.beginPath();
+                ctx.arc(zombie.x, zombie.y, zombie.radius, 0, Math.PI * 2);
+                ctx.fillStyle = zombie.color;
+                ctx.fill();
+                ctx.strokeStyle = '#880000';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Zombie eyes
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(zombie.x - 4, zombie.y - 3, 2, 0, Math.PI * 2);
+                ctx.arc(zombie.x + 4, zombie.y - 3, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Health bar
+                const barWidth = 30;
+                const barHeight = 3;
+                const healthPercent = zombie.health / zombie.maxHealth;
+
+                ctx.fillStyle = '#880000';
+                ctx.fillRect(zombie.x - barWidth / 2, zombie.y - zombie.radius - 10, barWidth, barHeight);
+
+                ctx.fillStyle = '#ff4444';
+                ctx.fillRect(zombie.x - barWidth / 2, zombie.y - zombie.radius - 10, barWidth * healthPercent, barHeight);
+            });
+        }
+
+        // Particle functions
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.vx *= 0.95;
+                particle.vy *= 0.95;
+                particle.life--;
+
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(particle => {
+                ctx.globalAlpha = particle.life / 40;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+                ctx.fillStyle = particle.color;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        // Wave system
+        function nextWave() {
+            wave++;
+            zombiesPerWave += 5;
+            zombiesSpawnedThisWave = 0;
+            zombiesKilledThisWave = 0;
+            zombieSpawnRate = Math.max(500, zombieSpawnRate - 100);
+
+            // Heal player slightly
+            player.health = Math.min(player.maxHealth, player.health + 20);
+
+            updateHUD();
+        }
+
+        // HUD functions
+        function updateHUD() {
+            document.getElementById('healthDisplay').textContent = Math.max(0, Math.floor(player.health));
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('waveDisplay').textContent = wave;
+
+            if (player.weapon.reloading) {
+                document.getElementById('ammoDisplay').textContent = 'RELOADING...';
+            } else {
+                document.getElementById('ammoDisplay').textContent =
+                    `${player.weapon.ammo}/${player.weapon.maxAmmo}`;
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameState = 'gameover';
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalWave').textContent = wave;
+            document.getElementById('zombiesKilled').textContent = zombiesKilledCount;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (gameState !== 'playing') return;
+
+            // Clear canvas
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw grid
+            ctx.strokeStyle = '#2a2a2a';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // Update
+            updatePlayer();
+            updateBullets();
+            updateZombies();
+            updateParticles();
+
+            // Draw
+            drawParticles();
+            drawBullets();
+            drawZombies();
+            drawPlayer();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize HUD
+        updateHUD();
     </script>
-  </body>
+</body>
 </html>
